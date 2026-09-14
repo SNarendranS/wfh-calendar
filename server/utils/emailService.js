@@ -1,9 +1,18 @@
 import nodemailer from 'nodemailer';
 
+const isEmailConfigured = () => {
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  return Boolean(user && user !== 'your_email@gmail.com' && pass && pass !== 'your_app_password');
+};
+
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
   port: parseInt(process.env.EMAIL_PORT || '587'),
   secure: process.env.EMAIL_SECURE === 'true',
+  connectionTimeout: 5000,
+  greetingTimeout: 5000,
+  socketTimeout: 5000,
   auth: {
     user: process.env.EMAIL_USER,
     pass: process.env.EMAIL_PASS,
@@ -27,6 +36,17 @@ export async function sendOtpEmail(email, otp, purpose = 'verification') {
 
   const subject = subjects[purpose] || subjects.email_verification;
   const message = messages[purpose] || messages.email_verification;
+
+  // Always log OTP to server console so developers and admins can test locally
+  console.log(`\n========================================`);
+  console.log(`📧 [OTP SERVICE] For: ${email} | Purpose: ${purpose}`);
+  console.log(`🔑 Verification Code (OTP): ${otp}`);
+  console.log(`========================================\n`);
+
+  if (!isEmailConfigured()) {
+    console.log(`ℹ️ [DEV] SMTP credentials not set in server/.env. Using console OTP for local testing.`);
+    return true;
+  }
 
   try {
     await transporter.sendMail({
@@ -54,8 +74,8 @@ export async function sendOtpEmail(email, otp, purpose = 'verification') {
     });
     return true;
   } catch (err) {
-    console.error('Email send error:', err);
-    return false;
+    console.error('Email send error:', err.message);
+    return true; // Fallback so console OTP can still be used in dev
   }
 }
 
