@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format, parseISO, addDays } from 'date-fns';
 import { ChevronLeft, ChevronRight, Wand2, Trash2, X, AlertTriangle, Monitor, ArrowLeft, Lock, User, Clock, Sun, Moon, Split, CalendarRange } from 'lucide-react';
@@ -179,6 +180,14 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
   const [warnings, setWarnings] = useState([]);
   const [pendingSave, setPendingSave] = useState(false);
 
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
   const isHalfDayMode = mode !== 'FULL';
 
   // Find if selected leave types permit half day
@@ -249,10 +258,10 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
     );
   };
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end lg:items-center justify-center">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full lg:max-w-md bg-slate-800 rounded-t-3xl lg:rounded-2xl border border-slate-700 shadow-2xl max-h-[90dvh] lg:max-h-[85vh] flex flex-col overflow-hidden">
+      <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      <div className="relative w-full lg:max-w-md bg-slate-800 rounded-t-3xl lg:rounded-2xl border border-slate-700 shadow-2xl max-h-[90dvh] lg:max-h-[85vh] flex flex-col overflow-hidden z-10 animate-in fade-in slide-in-from-bottom-4 duration-200">
         <div className="flex justify-center pt-3 pb-1 lg:hidden flex-shrink-0 cursor-grab">
           <div className="w-10 h-1 bg-slate-600 rounded-full" />
         </div>
@@ -441,7 +450,8 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

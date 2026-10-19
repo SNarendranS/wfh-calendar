@@ -1,4 +1,5 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { format, parseISO, eachDayOfInterval, isValid, addDays } from 'date-fns';
 import { X, Sun, Moon, Split, AlertTriangle, Check, Trash2 } from 'lucide-react';
 import { TYPE_CONFIG, toDateStr } from '../../utils/dateHelpers.js';
@@ -21,6 +22,14 @@ export default function MultiDayModal({
   const [endDate, setEndDate] = useState(defaultEnd);
   const [type, setType] = useState('WFH');
   const [leaveType, setLeaveType] = useState(company?.leaveTypes?.[0]?.key || 'PL');
+
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
 
   // Boundary sessions
   const [startSession, setStartSession] = useState('FULL'); // 'FULL' | 'SECOND_HALF'
@@ -189,7 +198,7 @@ export default function MultiDayModal({
 
   const activeColor = TYPE_CONFIG[type]?.color || '#3b82f6';
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
       {/* Backdrop */}
       <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
@@ -490,6 +499,7 @@ export default function MultiDayModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
