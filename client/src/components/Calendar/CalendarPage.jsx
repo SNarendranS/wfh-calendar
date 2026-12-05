@@ -236,6 +236,24 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
     }
   };
 
+  const handleModeChange = (newMode) => {
+    if (newMode === mode) return;
+
+    if (mode === 'SECOND_HALF' && newMode === 'CUSTOM_SPLIT') {
+      setSecondHalfType(type);
+      setSecondHalfLeaveType(type === 'LEAVE' ? leaveType : '');
+      setType('OFFICE');
+      setLeaveType('');
+    } else if (mode === 'CUSTOM_SPLIT' && newMode === 'SECOND_HALF') {
+      setType(secondHalfType || 'OFFICE');
+      setLeaveType(secondHalfType === 'LEAVE' ? secondHalfLeaveType : '');
+    }
+
+    setMode(newMode);
+    setWarnings([]);
+    setPendingSave(false);
+  };
+
   const handleSaveClick = () => {
     if (pendingSave) {
       toast.warning('Saved with warnings', `${type} saved despite preference mismatch`);
@@ -305,7 +323,7 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
 
           {/* Duration / Session Selector */}
           <div>
-            <label className="text-slate-400 text-xs mb-2 block font-medium flex items-center justify-between">
+            <label className="text-slate-400 text-xs mb-2 font-medium flex items-center justify-between">
               <span>Duration</span>
               <span className="text-[10px] text-blue-400 font-normal">
                 {mode === 'FULL' ? '1.0 Day' : '0.5 Day (Half)'}
@@ -314,7 +332,7 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
             <div className="grid grid-cols-4 gap-1 bg-slate-900 p-1 rounded-xl border border-slate-700">
               <button
                 type="button"
-                onClick={() => { setMode('FULL'); setWarnings([]); setPendingSave(false); }}
+                onClick={() => handleModeChange('FULL')}
                 className={`py-2 px-1 text-[11px] font-semibold rounded-lg transition ${
                   mode === 'FULL' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}>
@@ -322,7 +340,7 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
               </button>
               <button
                 type="button"
-                onClick={() => { setMode('FIRST_HALF'); setWarnings([]); setPendingSave(false); }}
+                onClick={() => handleModeChange('FIRST_HALF')}
                 className={`py-2 px-1 text-[11px] font-semibold rounded-lg transition flex items-center justify-center gap-1 ${
                   mode === 'FIRST_HALF' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}>
@@ -330,7 +348,7 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
               </button>
               <button
                 type="button"
-                onClick={() => { setMode('SECOND_HALF'); setWarnings([]); setPendingSave(false); }}
+                onClick={() => handleModeChange('SECOND_HALF')}
                 className={`py-2 px-1 text-[11px] font-semibold rounded-lg transition flex items-center justify-center gap-1 ${
                   mode === 'SECOND_HALF' ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}>
@@ -338,7 +356,7 @@ function EntryModal({ date, entry, company, onClose, onSave, onDelete, onOpenMul
               </button>
               <button
                 type="button"
-                onClick={() => { setMode('CUSTOM_SPLIT'); setWarnings([]); setPendingSave(false); }}
+                onClick={() => handleModeChange('CUSTOM_SPLIT')}
                 className={`py-2 px-1 text-[11px] font-semibold rounded-lg transition flex items-center justify-center gap-1 ${
                   mode === 'CUSTOM_SPLIT' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}>

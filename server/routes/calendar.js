@@ -138,6 +138,59 @@ router.get('/user/:userId', protect, async (req, res) => {
   } catch (err) { res.status(500).json({ message: err.message }); }
 });
 
+// Helper to extract AM/PM halves from an existing half-day entry
+function extractHalves(entry) {
+  if (!entry || !entry.isHalfDay) return null;
+  if (entry.halfDaySession === 'SECOND_HALF') {
+    return {
+      amType: 'OFFICE',
+      amLeaveType: null,
+      pmType: entry.type,
+      pmLeaveType: entry.type === 'LEAVE' ? (entry.leaveType || null) : null,
+    };
+  }
+  return {
+    amType: entry.type,
+    amLeaveType: entry.type === 'LEAVE' ? (entry.leaveType || null) : null,
+    pmType: entry.secondHalfType || 'OFFICE',
+    pmLeaveType: entry.secondHalfType === 'LEAVE' ? (entry.secondHalfLeaveType || null) : null,
+  };
+}
+
+// Merge an incoming FIRST_HALF or SECOND_HALF entry with an existing half-day entry
+// so setting one half via multi-day doesn't overwrite a non-OFFICE activity in the other half.
+function mergeHalfDayWithExisting(incoming, existing) {
+  if (!incoming || !incoming.isHalfDay || !existing || !existing.isHalfDay) {
+    return incoming;
+  }
+  const halves = extractHalves(existing);
+  if (!halves) return incoming;
+
+  if (incoming.halfDaySession === 'FIRST_HALF' && halves.pmType && halves.pmType !== 'OFFICE') {
+    return {
+      ...incoming,
+      halfDaySession: 'CUSTOM_SPLIT',
+      secondHalfType: halves.pmType,
+      secondHalfLeaveType: halves.pmType === 'LEAVE' ? halves.pmLeaveType : null,
+      note: incoming.note || existing.note || undefined,
+    };
+  }
+
+  if (incoming.halfDaySession === 'SECOND_HALF' && halves.amType && halves.amType !== 'OFFICE') {
+    return {
+      ...incoming,
+      type: halves.amType,
+      leaveType: halves.amType === 'LEAVE' ? halves.amLeaveType : undefined,
+      halfDaySession: 'CUSTOM_SPLIT',
+      secondHalfType: incoming.type,
+      secondHalfLeaveType: incoming.type === 'LEAVE' ? (incoming.leaveType || null) : null,
+      note: incoming.note || existing.note || undefined,
+    };
+  }
+
+  return incoming;
+}
+
 // Helper to calculate leave weights for an entry
 function getLeaveUsageByEntry(entry) {
   const usage = {};
@@ -625,6 +678,13 @@ router.post('/multi-day', protect, async (req, res) => {
       date: { $in: targetDateStrs }
     });
     const existingMap = new Map(existingEntries.map(e => [e.date, e]));
+
+    // Merge incoming half-day entries with existing opposite-half entries
+    for (const item of dateEntries) {
+      if (item.entry) {
+        item.entry = mergeHalfDayWithExisting(item.entry, existingMap.get(item.dateStr));
+      }
+    }
 
     // 3. Group by year and calculate leave balance deltas
     // year -> { leaveKey -> delta }
